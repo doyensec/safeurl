@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	urllib "net/url"
 	"testing"
 )
 
@@ -499,9 +500,14 @@ func TestInvalidHostValidation(t *testing.T) {
 			t.Errorf("invalid host from url => %v was accepted. client didn't not return an error", err)
 		}
 
+		// newer Go versions reject empty IP-literal hosts (e.g. "[]") while parsing the url
+		var parseErr *urllib.Error
+		isParseErr := errors.As(err, &parseErr) && parseErr.Op == "parse"
+
 		err = unwrap(err)
-		_, ok := err.(*InvalidHostError)
-		if !ok {
+		_, isHostOk := err.(*InvalidHostError)
+
+		if !isHostOk && !isParseErr {
 			t.Errorf("client returned incorrect error: %v", err)
 		}
 	}
