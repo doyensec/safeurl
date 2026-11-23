@@ -39,6 +39,10 @@ func TestBlockedIP(t *testing.T) {
 		"[3fff:4e1:6fb3:f8a2:7948:ff06:258:486]",
 		// ipv6 dummy prefix
 		"[100::1:a442:286a:836e:da87]",
+		// ipv4-compatible IPv6 (deprecated)
+		"[::127.0.0.1]", "[::7f00:1]", "[::169.254.169.254]",
+		// ipv4-translated IPv6 (SIIT)
+		"[::ffff:0:127.0.0.1]", "[::ffff:0:169.254.169.254]",
 	}
 
 	for _, ip := range ips {
