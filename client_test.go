@@ -44,6 +44,14 @@ func TestBlockedIP(t *testing.T) {
 		"[::127.0.0.1]", "[::7f00:1]", "[::169.254.169.254]",
 		// ipv4-translated IPv6 (SIIT)
 		"[::ffff:0:127.0.0.1]", "[::ffff:0:169.254.169.254]",
+		// ipv6 site-local (deprecated)
+		"[fec0::1]", "[fec0::2]", "[feff:ffff:ffff:ffff:ffff:ffff:ffff:ffff]",
+		// former NSAP prefix
+		"[200::1]", "[300::1]",
+		// ipv6 reserved by IETF (below global unicast)
+		"[1::1]", "[100:0:0:2::1]", "[400::1]", "[800::1]", "[1000::1]", "[1fff:ffff:ffff:ffff:ffff:ffff:ffff:ffff]",
+		// ipv6 reserved by IETF (above global unicast)
+		"[4000::]", "[5f01::1]", "[6000::1]", "[8000::1]", "[a000::1]", "[c000::1]", "[e000::1]", "[f000::1]", "[f800::1]", "[fe00::1]",
 	}
 
 	for _, ip := range ips {
@@ -624,6 +632,34 @@ func TestIPv4MappedIPv6WithZoneReturnsInvalidHostError(t *testing.T) {
 	err = unwrap(err)
 	if _, ok := err.(*InvalidHostError); !ok {
 		t.Fatalf("expected InvalidHostError, got %T: %v", err, err)
+	}
+}
+
+// the reserved ipv6 ranges (::/3, 4000::/2 and 8000::/1) are on the two sides of global unicast (2000::/3).
+// the test makes sure that they do not block public ipv6 addresses.
+// it calls the dial control function directly, so it does not open a network connection.
+func TestGlobalUnicastIPv6IsNotBlocked(t *testing.T) {
+	wc := &WrappedClient{config: GetConfigBuilder().EnableIPv6(true).Build()}
+	run := buildRunFunc(wc)
+
+	cases := []struct {
+		name    string
+		address string
+	}{
+		{name: "first address in global unicast", address: "[2000::]:80"},
+		{name: "last address in global unicast", address: "[3fff:ffff:ffff:ffff:ffff:ffff:ffff:ffff]:80"},
+		{name: "public address", address: "[2606:4700:4700::1111]:80"},
+		// ::/3 contains the ipv4-mapped prefix, but the ipv4 ranges apply to these addresses
+		{name: "ipv4-mapped public address", address: "[::ffff:1.1.1.1]:80"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := run("tcp6", tc.address, nil)
+			if err != nil {
+				t.Errorf("address: %v blocked. client returned error: %v", tc.address, err)
+			}
+		})
 	}
 }
 

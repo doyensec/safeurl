@@ -44,6 +44,10 @@ var privateNetworks = []net.IPNet{
 	parseCIDR("2001:20::/28"),    /* ORCHIDv2 - RFC7343 */
 	parseCIDR("3fff::/20"),       /* Documentation */
 	parseCIDR("100:0:0:1::/64"),  /* Dummy IPv6 Prefix */
+	// ipv6 space outside of global unicast (2000::/3) sourced from https://www.iana.org/assignments/ipv6-address-space/ipv6-address-space.xhtml
+	parseCIDR("::/3"),     /* Reserved by IETF (includes former NSAP prefix 200::/7) - RFC 4291 - RFC 4048 */
+	parseCIDR("4000::/2"), /* Reserved by IETF - RFC 4291 */
+	parseCIDR("8000::/1"), /* Reserved by IETF (includes deprecated site-local prefix fec0::/10) - RFC 4291 - RFC 3879 */
 }
 
 func parseCIDR(network string) net.IPNet {
