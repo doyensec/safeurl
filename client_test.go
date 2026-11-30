@@ -52,6 +52,8 @@ func TestBlockedIP(t *testing.T) {
 		"[1::1]", "[100:0:0:2::1]", "[400::1]", "[800::1]", "[1000::1]", "[1fff:ffff:ffff:ffff:ffff:ffff:ffff:ffff]",
 		// ipv6 reserved by IETF (above global unicast)
 		"[4000::]", "[5f01::1]", "[6000::1]", "[8000::1]", "[a000::1]", "[c000::1]", "[e000::1]", "[f000::1]", "[f800::1]", "[fe00::1]",
+		// azure wireserver (public address, platform-internal on azure vms)
+		"168.63.129.16", "[::ffff:168.63.129.16]",
 	}
 
 	for _, ip := range ips {

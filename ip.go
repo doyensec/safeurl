@@ -48,6 +48,8 @@ var privateNetworks = []net.IPNet{
 	parseCIDR("::/3"),     /* Reserved by IETF (includes former NSAP prefix 200::/7) - RFC 4291 - RFC 4048 */
 	parseCIDR("4000::/2"), /* Reserved by IETF - RFC 4291 */
 	parseCIDR("8000::/1"), /* Reserved by IETF (includes deprecated site-local prefix fec0::/10) - RFC 4291 - RFC 3879 */
+	// cloud platform addresses (public address space, not in the IANA special-purpose registries)
+	parseCIDR("168.63.129.16/32"), /* Azure WireServer, platform DNS, DHCP and health probes - https://learn.microsoft.com/en-us/azure/virtual-network/what-is-ip-address-168-63-129-16 */
 }
 
 func parseCIDR(network string) net.IPNet {
