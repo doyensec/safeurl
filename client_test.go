@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	urllib "net/url"
 	"testing"
 )
@@ -59,37 +60,52 @@ func TestBlockedIP(t *testing.T) {
 }
 
 func TestTLSConfig(t *testing.T) {
+	server, port := newUntrustedTLSTestServer(t)
 	tls_config := &tls.Config{
 		InsecureSkipVerify: true,
 	}
-	cfg := GetConfigBuilder().SetTlsConfig(tls_config).Build()
+	cfg := GetConfigBuilder().
+		SetAllowedIPs("127.0.0.1").
+		SetAllowedPorts(port).
+		SetTlsConfig(tls_config).
+		Build()
 	client := Client(cfg)
+	t.Cleanup(client.CloseIdleConnections)
 
-	_, err := client.Get("https://expired.badssl.com/")
+	resp, err := client.Get(server.URL)
 	if err != nil {
-		t.Errorf("Failed to make insecure connection %v", err)
+		t.Fatalf("Failed to make insecure connection %v", err)
 	}
-
+	resp.Body.Close()
 }
 
 func TestTransport(t *testing.T) {
+	server, port := newUntrustedTLSTestServer(t)
 	transport := &http.Transport{
 		TLSClientConfig: &tls.Config{
 			InsecureSkipVerify: true,
 		},
 	}
-	cfg := GetConfigBuilder().SetTransport(transport).Build()
+	cfg := GetConfigBuilder().
+		SetAllowedIPs("127.0.0.1").
+		SetAllowedPorts(port).
+		SetTransport(transport).
+		Build()
 	client := Client(cfg)
+	t.Cleanup(client.CloseIdleConnections)
 
-	_, err := client.Get("https://expired.badssl.com/")
+	resp, err := client.Get(server.URL)
 	if err != nil {
-		t.Errorf("Failed to make insecure connection %v", err)
+		t.Fatalf("Failed to make insecure connection %v", err)
 	}
-
+	resp.Body.Close()
 }
 
 func TestTransportAndTLSConfig(t *testing.T) {
+	server, port := newUntrustedTLSTestServer(t)
 	cfg := GetConfigBuilder().
+		SetAllowedIPs("127.0.0.1").
+		SetAllowedPorts(port).
 		SetTransport(&http.Transport{
 			TLSClientConfig: &tls.Config{
 				InsecureSkipVerify: false,
@@ -101,12 +117,13 @@ func TestTransportAndTLSConfig(t *testing.T) {
 		Build()
 
 	client := Client(cfg)
+	t.Cleanup(client.CloseIdleConnections)
 
-	_, err := client.Get("https://expired.badssl.com/")
+	resp, err := client.Get(server.URL)
 	if err != nil {
-		t.Errorf("Failed to make insecure connection %v", err)
+		t.Fatalf("Failed to make insecure connection %v", err)
 	}
-
+	resp.Body.Close()
 }
 
 func TestBlockCIDRRange(t *testing.T) {
@@ -608,4 +625,16 @@ func TestIPv4MappedIPv6WithZoneReturnsInvalidHostError(t *testing.T) {
 	if _, ok := err.(*InvalidHostError); !ok {
 		t.Fatalf("expected InvalidHostError, got %T: %v", err, err)
 	}
+}
+
+func newUntrustedTLSTestServer(t *testing.T) (*httptest.Server, int) {
+	t.Helper()
+
+	// NewTLSServer uses a self-signed certificate that is not trusted by default.
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+
+	return server, server.Listener.Addr().(*net.TCPAddr).Port
 }
