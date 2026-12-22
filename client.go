@@ -203,6 +203,7 @@ func (wc *WrappedClient) Post(url string, contentType string, body io.Reader) (r
 	if err != nil {
 		return nil, err
 	}
+	req.Header.Set("Content-Type", contentType)
 
 	return wc.Do(req)
 }
